@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NFC職員登録システム</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F2ED;
+      --surface: #FFFFFF;
+      --surface2: #F0EEE8;
+      --text: #1A1917;
+      --text2: #6B6860;
+      --text3: #9B9890;
+      --accent: #1A5CFF;
+      --accent-bg: #EBF0FF;
+      --success: #1A7A3C;
+      --success-bg: #E8F5ED;
+      --danger: #C0392B;
+      --danger-bg: #FEF0EE;
+      --border: rgba(0,0,0,0.08);
+      --border2: rgba(0,0,0,0.14);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border2);
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      background: var(--text);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo svg { width: 22px; height: 22px; fill: var(--bg); }
+
+    .header-text h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-text p {
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 2px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text2);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 10px;
+    }
+
+    /* Input */
+    .input-wrap { position: relative; }
+
+    input[type=text] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type=text]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(26,92,255,0.1);
+      background: var(--surface);
+    }
+
+    input[type=text]::placeholder { color: var(--text3); }
+
+    /* NFC Box */
+    .nfc-box {
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nfc-box:hover { border-color: var(--accent); background: var(--accent-bg); }
+
+    .nfc-box.scanning {
+      border-color: var(--accent);
+      border-style: solid;
+      background: var(--accent-bg);
+      animation: pulse-border 1.5s infinite;
+    }
+
+    .nfc-box.done {
+      border-color: var(--success);
+      border-style: solid;
+      background: var(--success-bg);
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(26,92,255,0.15); }
+      50% { box-shadow: 0 0 0 6px rgba(26,92,255,0.0); }
+    }
+
+    .nfc-ripple {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(26,92,255,0.08);
+      transform: translate(-50%, -50%);
+      animation: ripple 1.5s infinite;
+    }
+
+    @keyframes ripple {
+      0% { width: 0; height: 0; opacity: 0.5; }
+      100% { width: 160px; height: 160px; opacity: 0; }
+    }
+
+    .nfc-icon-wrap {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface2);
+      transition: background 0.2s;
+    }
+
+    .nfc-box.scanning .nfc-icon-wrap { background: rgba(26,92,255,0.15); }
+    .nfc-box.done .nfc-icon-wrap { background: rgba(26,122,60,0.15); }
+
+    .nfc-icon-wrap svg {
+      width: 26px;
+      height: 26px;
+      fill: var(--text2);
+      transition: fill 0.2s;
+    }
+
+    .nfc-box.scanning .nfc-icon-wrap svg { fill: var(--accent); }
+    .nfc-box.done .nfc-icon-wrap svg { fill: var(--success); }
+
+    .nfc-main-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .nfc-sub-text {
+      font-size: 12px;
+      color: var(--text2);
+    }
+
+    .uid-display {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 5px 12px;
+      background: var(--success-bg);
+      border: 1px solid rgba(26,122,60,0.2);
+      border-radius: 20px;
+    }
+
+    .uid-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .uid-text {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--success);
+    }
+
+    /* Register button */
+    .btn-register {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--text);
+      color: var(--bg);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-register:hover:not(:disabled) { background: #333; }
+    .btn-register:active:not(:disabled) { transform: scale(0.98); }
+    .btn-register:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* List tab */
+    .list-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .record-count {
+      font-size: 12px;
+      color: var(--text2);
+      font-weight: 500;
+    }
+
+    .btn-csv {
+      padding: 6px 12px;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-csv:hover { background: var(--surface2); }
+
+    .record-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .record-item:last-child { border-bottom: none; }
+
+    .record-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .record-info { flex: 1; min-width: 0; }
+
+    .record-staff-id {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .record-uid-line {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record-date {
+      font-size: 11px;
+      color: var(--text3);
+      white-space: nowrap;
+    }
+
+    .btn-delete {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text3);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .btn-delete:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 0;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+
+    .empty-icon svg { width: 24px; height: 24px; fill: var(--text3); }
+    .empty-state p { font-size: 13px; color: var(--text2); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      white-space: nowrap;
+      max-width: 90vw;
+      z-index: 999;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--text); color: var(--bg); }
+    .toast.error { background: var(--danger); color: #fff; }
+
+    /* Browser warning */
+    .browser-warn {
+      background: #FFF8E6;
+      border: 1px solid rgba(194,143,0,0.25);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #7A5700;
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+
+    .browser-warn a { color: #1A5CFF; }
+
+    /* Unsupported state for NFC box */
+    .nfc-box.unsupported {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    .nfc-box.unsupported:hover {
+      border-color: var(--border2);
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 14.5c-1.84 0-3.49-.63-4.79-1.67L11.62 13.4C12.53 14.08 13.72 14.5 15 14.5c3.04 0 5.5-2.46 5.5-5.5h2c0 4.14-3.36 7.5-7.5 7.5zM7.5 9c0-4.14 3.36-7.5 7.5-7.5 2.07 0 3.95.84 5.31 2.19L18.9 5.1C17.85 4.1 16.49 3.5 15 3.5 11.96 3.5 9.5 5.96 9.5 9H7.5zm3.5 0c0-2.21 1.79-4 4-4 1.1 0 2.1.45 2.83 1.17L16.4 7.6C15.96 7.22 15.5 7 15 7c-1.1 0-2 .9-2 2h-2z"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>NFC職員登録システム</h1>
+        <p>NFCカードと職員番号を紐づけて管理</p>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('register')">登録</button>
+      <button class="tab" onclick="switchTab('list')">登録一覧</button>
+    </div>
+
+    <!-- 登録タブ -->
+    <div id="tab-register">
+
+      <div id="browserWarn" style="display:none" class="browser-warn">
+        ⚠️ Web NFCはAndroid Chromeのみ対応しています。<br>
+        iOSやPCブラウザではNFCの読み取りができません。<br>
+        <a href="https://caniuse.com/webnfc" target="_blank">ブラウザ対応状況を確認 →</a>
+      </div>
+
+      <div class="card">
+        <div class="card-label">職員番号</div>
+        <input type="text" id="staffId" placeholder="例: EMP-0042" oninput="updateBtn()" />
+      </div>
+
+      <div class="card">
+        <div class="card-label">NFCカード読み取り</div>
+        <div class="nfc-box" id="nfcBox" onclick="scanNfc()">
+          <div class="nfc-icon-wrap">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 14.5c-1.84 0-3.49-.63-4.79-1.67L11.62 13.4C12.53 14.08 13.72 14.5 15 14.5c3.04 0 5.5-2.46 5.5-5.5h2c0 4.14-3.36 7.5-7.5 7.5zM7.5 9c0-4.14 3.36-7.5 7.5-7.5 2.07 0 3.95.84 5.31 2.19L18.9 5.1C17.85 4.1 16.49 3.5 15 3.5 11.96 3.5 9.5 5.96 9.5 9H7.5zm3.5 0c0-2.21 1.79-4 4-4 1.1 0 2.1.45 2.83 1.17L16.4 7.6C15.96 7.22 15.5 7 15 7c-1.1 0-2 .9-2 2h-2z"/>
+            </svg>
+          </div>
+          <div class="nfc-main-text" id="nfcMain">タップしてカードをかざす</div>
+          <div class="nfc-sub-text" id="nfcSub">スキャン開始</div>
+          <div id="uidDisplay"></div>
+        </div>
+      </div>
+
+      <button class="btn-register" id="btnRegister" onclick="register()" disabled>
+        登録する
+      </button>
+
+    </div>
+
+    <!-- 一覧タブ -->
+    <div id="tab-list" style="display:none">
+      <div class="list-controls">
+        <span class="record-count" id="recordCount">0件登録済み</span>
+        <button class="btn-csv" onclick="exportCSV()">CSVエクスポート</button>
+      </div>
+      <div class="card">
+        <div id="recordList"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const nfcSupported = 'NDEFReader' in window;
+    let currentUid = null;
+    let records = JSON.parse(localStorage.getItem('nfc_staff_v1') || '[]');
+    let ndefReader = null;
+
+    function init() {
+      if (!nfcSupported) {
+        document.getElementById('browserWarn').style.display = 'block';
+        document.getElementById('nfcBox').classList.add('unsupported');
+        document.getElementById('nfcMain').textContent = 'このブラウザは非対応です';
+        document.getElementById('nfcSub').textContent = 'Android Chrome が必要です';
+      }
+      renderList();
+    }
+
+    async function scanNfc() {
+      if (!nfcSupported) return;
+      const box = document.getElementById('nfcBox');
+      if (box.classList.contains('done')) {
+        resetNfc(); return;
+      }
+      if (box.classList.contains('scanning')) return;
+
+      box.classList.add('scanning');
+      box.innerHTML += '<div class="nfc-ripple"></div>';
+      document.getElementById('nfcMain').textContent = 'カードをスマホに近づけてください';
+      document.getElementById('nfcSub').textContent = 'スキャン中…';
+
+      try {
+        ndefReader = new NDEFReader();
+        await ndefReader.scan();
+
+        ndefReader.addEventListener('reading', ({ serialNumber }) => {
+          const uid = serialNumber.toUpperCase().replace(/:/g, '');
+          currentUid = uid;
+
+          const box = document.getElementById('nfcBox');
+          box.classList.remove('scanning');
+          box.classList.add('done');
+          const ripple = box.querySelector('.nfc-ripple');
+          if (ripple) ripple.remove();
+
+          document.getElementById('nfcMain').textContent = '読み取り完了';
+          document.getElementById('nfcSub').textContent = 'タップしてやり直し';
+          document.getElementById('uidDisplay').innerHTML =
+            `<div class="uid-display"><div class="uid-dot"></div><span class="uid-text">${uid}</span></div>`;
+
+          updateBtn();
+          showToast('NFCカードを読み取りました', 'success');
+        });
+
+        ndefReader.addEventListener('readingerror', () => {
+          resetNfc();
+          showToast('読み取りエラー。もう一度お試しください', 'error');
+        });
+
+      } catch (e) {
+        resetNfc();
+        if (e.name === 'NotAllowedError') {
+          showToast('NFCの使用許可が必要です', 'error');
+        } else {
+          showToast('エラー: ' + e.message, 'error');
+        }
+      }
+    }
+
+    function resetNfc() {
+      currentUid = null;
+      const box = document.getElementById('nfcBox');
+      box.className = 'nfc-box';
+      box.innerHTML = `
+        <div class="nfc-icon-wrap">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 14.5c-1.84 0-3.49-.63-4.79-1.67L11.62 13.4C12.53 14.08 13.72 14.5 15 14.5c3.04 0 5.5-2.46 5.5-5.5h2c0 4.14-3.36 7.5-7.5 7.5zM7.5 9c0-4.14 3.36-7.5 7.5-7.5 2.07 0 3.95.84 5.31 2.19L18.9 5.1C17.85 4.1 16.49 3.5 15 3.5 11.96 3.5 9.5 5.96 9.5 9H7.5zm3.5 0c0-2.21 1.79-4 4-4 1.1 0 2.1.45 2.83 1.17L16.4 7.6C15.96 7.22 15.5 7 15 7c-1.1 0-2 .9-2 2h-2z"/>
+          </svg>
+        </div>
+        <div class="nfc-main-text" id="nfcMain">タップしてカードをかざす</div>
+        <div class="nfc-sub-text" id="nfcSub">スキャン開始</div>
+        <div id="uidDisplay"></div>`;
+      updateBtn();
+    }
+
+    function updateBtn() {
+      const sid = document.getElementById('staffId').value.trim();
+      document.getElementById('btnRegister').disabled = !(sid && currentUid);
+    }
+
+    function register() {
+      const staffId = document.getElementById('staffId').value.trim();
+      if (!staffId || !currentUid) return;
+
+      const dup = records.find(r => r.uid === currentUid);
+      if (dup) {
+        showToast(`このカードは ${dup.staffId} で登録済みです`, 'error');
+        return;
+      }
+
+      records.push({
+        staffId,
+        uid: currentUid,
+        date: new Date().toLocaleDateString('ja-JP')
+      });
+      localStorage.setItem('nfc_staff_v1', JSON.stringify(records));
+
+      showToast(`職員 ${staffId} を登録しました`, 'success');
+      document.getElementById('staffId').value = '';
+      resetNfc();
+      renderList();
+    }
+
+    function renderList() {
+      const list = document.getElementById('recordList');
+      document.getElementById('recordCount').textContent = `${records.length}件登録済み`;
+
+      if (records.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+              </svg>
+            </div>
+            <p>まだ登録がありません</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = records.map((r, i) => {
+        const initials = r.staffId.replace(/[^A-Za-z0-9]/g, '').slice(-2).toUpperCase() || '??';
+        return `
+          <div class="record-item">
+            <div class="record-avatar">${initials}</div>
+            <div class="record-info">
+              <div class="record-staff-id">${r.staffId}</div>
+              <div class="record-uid-line">${r.uid}</div>
+            </div>
+            <div class="record-date">${r.date}</div>
+            <button class="btn-delete" onclick="deleteRecord(${i})" title="削除">×</button>
+          </div>`;
+      }).join('');
+    }
+
+    function deleteRecord(i) {
+      const removed = records[i];
+      records.splice(i, 1);
+      localStorage.setItem('nfc_staff_v1', JSON.stringify(records));
+      renderList();
+      showToast(`${removed.staffId} を削除しました`, 'success');
+    }
+
+    function exportCSV() {
+      if (records.length === 0) { showToast('データがありません', 'error'); return; }
+      const csv = '職員番号,NFC UID,登録日\n' +
+        records.map(r => `${r.staffId},${r.uid},${r.date}`).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'nfc_staff_' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+      showToast('CSVをダウンロードしました', 'success');
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-register').style.display = tab === 'register' ? 'block' : 'none';
+      document.getElementById('tab-list').style.display = tab === 'list' ? 'block' : 'none';
+      document.querySelectorAll('.tab').forEach((t, i) => {
+        t.classList.toggle('active', (i === 0) === (tab === 'register'));
+      });
+      if (tab === 'list') renderList();
+    }
+
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast ${type} show`;
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
