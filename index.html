@@ -78,7 +78,7 @@
     /* Tabs */
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 4px;
       background: var(--surface2);
       border-radius: var(--radius-sm);
@@ -442,6 +442,83 @@
       border-color: var(--border2);
       background: transparent;
     }
+
+    /* Auth result */
+    .auth-result {
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      text-align: center;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .auth-result.found {
+      background: var(--success-bg);
+      border: 1px solid rgba(26,122,60,0.25);
+      display: block;
+    }
+
+    .auth-result.notfound {
+      background: var(--danger-bg);
+      border: 1px solid rgba(192,57,43,0.25);
+      display: block;
+    }
+
+    .auth-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(26,122,60,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .auth-avatar.ng {
+      background: rgba(192,57,43,0.12);
+      color: var(--danger);
+    }
+
+    .auth-staff-id {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--success);
+      letter-spacing: -0.02em;
+    }
+
+    .auth-staff-id.ng { color: var(--danger); }
+
+    .auth-uid {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 6px;
+    }
+
+    .auth-date {
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 4px;
+    }
+
+    .btn-auth-reset {
+      margin-top: 14px;
+      padding: 7px 18px;
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      background: transparent;
+      color: var(--text2);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-auth-reset:hover { background: var(--surface2); }
   </style>
 </head>
 <body>
@@ -461,7 +538,8 @@
 
     <div class="tabs">
       <button class="tab active" onclick="switchTab('register')">登録</button>
-      <button class="tab" onclick="switchTab('list')">登録一覧</button>
+      <button class="tab" onclick="switchTab('auth')">認証</button>
+      <button class="tab" onclick="switchTab('list')">一覧</button>
     </div>
 
     <!-- 登録タブ -->
@@ -495,6 +573,37 @@
       <button class="btn-register" id="btnRegister" onclick="register()" disabled>
         登録する
       </button>
+
+    </div>
+
+    <!-- 認証タブ -->
+    <div id="tab-auth" style="display:none">
+
+      <div id="authBrowserWarn" style="display:none" class="browser-warn">
+        ⚠️ Web NFCはAndroid Chromeのみ対応しています。
+      </div>
+
+      <div class="card">
+        <div class="card-label">NFCカード認証</div>
+        <div class="nfc-box" id="authNfcBox" onclick="scanAuthNfc()">
+          <div class="nfc-icon-wrap">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 14.5c-1.84 0-3.49-.63-4.79-1.67L11.62 13.4C12.53 14.08 13.72 14.5 15 14.5c3.04 0 5.5-2.46 5.5-5.5h2c0 4.14-3.36 7.5-7.5 7.5zM7.5 9c0-4.14 3.36-7.5 7.5-7.5 2.07 0 3.95.84 5.31 2.19L18.9 5.1C17.85 4.1 16.49 3.5 15 3.5 11.96 3.5 9.5 5.96 9.5 9H7.5zm3.5 0c0-2.21 1.79-4 4-4 1.1 0 2.1.45 2.83 1.17L16.4 7.6C15.96 7.22 15.5 7 15 7c-1.1 0-2 .9-2 2h-2z"/>
+            </svg>
+          </div>
+          <div class="nfc-main-text" id="authNfcMain">タップしてカードをかざす</div>
+          <div class="nfc-sub-text" id="authNfcSub">登録済みカードを読み取ります</div>
+        </div>
+      </div>
+
+      <!-- 認証結果 -->
+      <div class="auth-result" id="authResult">
+        <div class="auth-avatar" id="authAvatar"></div>
+        <div class="auth-staff-id" id="authStaffId"></div>
+        <div class="auth-uid" id="authUid"></div>
+        <div class="auth-date" id="authRegDate"></div>
+        <button class="btn-auth-reset" onclick="resetAuth()">もう一度読み取る</button>
+      </div>
 
     </div>
 
@@ -678,11 +787,104 @@
 
     function switchTab(tab) {
       document.getElementById('tab-register').style.display = tab === 'register' ? 'block' : 'none';
-      document.getElementById('tab-list').style.display = tab === 'list' ? 'block' : 'none';
+      document.getElementById('tab-auth').style.display     = tab === 'auth'     ? 'block' : 'none';
+      document.getElementById('tab-list').style.display     = tab === 'list'     ? 'block' : 'none';
       document.querySelectorAll('.tab').forEach((t, i) => {
-        t.classList.toggle('active', (i === 0) === (tab === 'register'));
+        t.classList.toggle('active', ['register','auth','list'][i] === tab);
       });
       if (tab === 'list') renderList();
+      if (tab === 'auth' && !nfcSupported) {
+        document.getElementById('authBrowserWarn').style.display = 'block';
+        document.getElementById('authNfcBox').classList.add('unsupported');
+        document.getElementById('authNfcMain').textContent = 'このブラウザは非対応です';
+        document.getElementById('authNfcSub').textContent = 'Android Chrome が必要です';
+      }
+    }
+
+    let authNdefReader = null;
+
+    async function scanAuthNfc() {
+      if (!nfcSupported) return;
+      const box = document.getElementById('authNfcBox');
+      if (box.classList.contains('scanning')) return;
+
+      resetAuth();
+      box.classList.add('scanning');
+      box.innerHTML += '<div class="nfc-ripple"></div>';
+      document.getElementById('authNfcMain').textContent = 'カードをスマホに近づけてください';
+      document.getElementById('authNfcSub').textContent = 'スキャン中…';
+
+      try {
+        authNdefReader = new NDEFReader();
+        await authNdefReader.scan();
+
+        authNdefReader.addEventListener('reading', ({ serialNumber }) => {
+          const uid = serialNumber.toUpperCase().replace(/:/g, '');
+          const box = document.getElementById('authNfcBox');
+          const match = records.find(r => r.uid === uid);
+
+          if (match) {
+            box.classList.remove('scanning');
+            box.classList.add('done');
+            const ripple = box.querySelector('.nfc-ripple');
+            if (ripple) ripple.remove();
+            document.getElementById('authNfcMain').textContent = '認証成功';
+            document.getElementById('authNfcSub').textContent = 'タップしてやり直し';
+
+            const initials = match.staffId.replace(/[^A-Za-z0-9]/g, '').slice(-2).toUpperCase() || '??';
+            const result = document.getElementById('authResult');
+            result.className = 'auth-result found';
+            document.getElementById('authAvatar').textContent = initials;
+            document.getElementById('authAvatar').className = 'auth-avatar';
+            document.getElementById('authStaffId').textContent = match.staffId;
+            document.getElementById('authStaffId').className = 'auth-staff-id';
+            document.getElementById('authUid').textContent = 'UID: ' + uid;
+            document.getElementById('authRegDate').textContent = '登録日: ' + match.date;
+            showToast('✓ ' + match.staffId + ' を確認しました', 'success');
+          } else {
+            box.classList.remove('scanning');
+            box.classList.add('done');
+            const ripple = box.querySelector('.nfc-ripple');
+            if (ripple) ripple.remove();
+            document.getElementById('authNfcMain').textContent = '未登録のカード';
+            document.getElementById('authNfcSub').textContent = 'タップしてやり直し';
+
+            const result = document.getElementById('authResult');
+            result.className = 'auth-result notfound';
+            document.getElementById('authAvatar').textContent = '?';
+            document.getElementById('authAvatar').className = 'auth-avatar ng';
+            document.getElementById('authStaffId').textContent = '未登録';
+            document.getElementById('authStaffId').className = 'auth-staff-id ng';
+            document.getElementById('authUid').textContent = 'UID: ' + uid;
+            document.getElementById('authRegDate').textContent = 'このカードは登録されていません';
+            showToast('未登録のカードです', 'error');
+          }
+        });
+
+        authNdefReader.addEventListener('readingerror', () => {
+          resetAuth();
+          showToast('読み取りエラー。もう一度お試しください', 'error');
+        });
+
+      } catch (e) {
+        resetAuth();
+        if (e.name === 'NotAllowedError') showToast('NFCの使用許可が必要です', 'error');
+        else showToast('エラー: ' + e.message, 'error');
+      }
+    }
+
+    function resetAuth() {
+      const box = document.getElementById('authNfcBox');
+      box.className = 'nfc-box';
+      box.innerHTML = `
+        <div class="nfc-icon-wrap">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 14.5c-1.84 0-3.49-.63-4.79-1.67L11.62 13.4C12.53 14.08 13.72 14.5 15 14.5c3.04 0 5.5-2.46 5.5-5.5h2c0 4.14-3.36 7.5-7.5 7.5zM7.5 9c0-4.14 3.36-7.5 7.5-7.5 2.07 0 3.95.84 5.31 2.19L18.9 5.1C17.85 4.1 16.49 3.5 15 3.5 11.96 3.5 9.5 5.96 9.5 9H7.5zm3.5 0c0-2.21 1.79-4 4-4 1.1 0 2.1.45 2.83 1.17L16.4 7.6C15.96 7.22 15.5 7 15 7c-1.1 0-2 .9-2 2h-2z"/>
+          </svg>
+        </div>
+        <div class="nfc-main-text" id="authNfcMain">タップしてカードをかざす</div>
+        <div class="nfc-sub-text" id="authNfcSub">登録済みカードを読み取ります</div>`;
+      document.getElementById('authResult').className = 'auth-result';
     }
 
     function showToast(msg, type) {
